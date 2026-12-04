@@ -16,6 +16,7 @@ export default function LoginPage() {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState("");
 
+  // EMAIL LOGIN
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError("");
@@ -23,44 +24,77 @@ export default function LoginPage() {
     try {
       setLoading(true);
 
+      console.log("Login Started:", { email });
+
       const { data, error } = await authClient.signIn.email({
         email,
         password,
       });
+
+      console.log("Login Response:", data);
+      console.log("Login Error:", error);
 
       if (error) {
         setError(error.message || "Invalid email or password.");
         return;
       }
 
-      const role = data?.user?.role;
+      if (!data?.user) {
+        setError("User information not found.");
+        return;
+      }
+
+      console.log("Logged In User:", {
+        id: data.user.id,
+        name: data.user.name,
+        email: data.user.email,
+        role: data.user.role,
+        emailVerified: data.user.emailVerified,
+      });
+
+      const role = data.user.role;
 
       if (role === "admin") {
         router.push("/dashboard/admin");
       } else if (role === "vendor") {
         router.push("/dashboard/vendor");
       } else {
-        router.push("/dashboard/customer");
+        router.push("/");
       }
 
       router.refresh();
-    } catch {
+
+    } catch (err) {
+      console.error("Login Exception:", err);
       setError("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
+  // GOOGLE LOGIN
   const handleGoogleLogin = async () => {
     try {
       setError("");
       setGoogleLoading(true);
 
-      await authClient.signIn.social({
+      console.log("Google Login Started");
+
+      const { data, error } = await authClient.signIn.social({
         provider: "google",
         callbackURL: "/dashboard/customer",
       });
-    } catch {
+
+      console.log("Google Login Response:", data);
+      console.log("Google Login Error:", error);
+
+      if (error) {
+        setError(error.message || "Google login failed.");
+        setGoogleLoading(false);
+      }
+
+    } catch (err) {
+      console.error("Google Login Exception:", err);
       setError("Google login failed. Please try again.");
       setGoogleLoading(false);
     }
@@ -70,8 +104,9 @@ export default function LoginPage() {
     <main className="min-h-screen bg-[#fffaf3] p-4 md:p-8">
       <div className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-6xl overflow-hidden rounded-3xl bg-white shadow-xl lg:grid-cols-2">
 
-        {/* Left Side */}
+        {/* LEFT SIDE */}
         <div className="relative flex flex-col justify-between overflow-hidden bg-[#b91c1c] p-8 text-white md:p-12">
+
           <Link href="/" className="text-3xl font-extrabold">
             🍕 PizzaHub
           </Link>
@@ -103,7 +138,7 @@ export default function LoginPage() {
           <div className="absolute -right-10 top-32 h-40 w-40 rounded-full bg-white/5" />
         </div>
 
-        {/* Right Side */}
+        {/* RIGHT SIDE */}
         <div className="flex items-center justify-center p-6 md:p-12">
           <div className="w-full max-w-md">
 
@@ -117,7 +152,7 @@ export default function LoginPage() {
               </p>
             </div>
 
-            {/* Google Login */}
+            {/* GOOGLE LOGIN */}
             <button
               type="button"
               onClick={handleGoogleLogin}
@@ -136,9 +171,9 @@ export default function LoginPage() {
               <div className="h-px flex-1 bg-gray-200" />
             </div>
 
+            {/* EMAIL LOGIN FORM */}
             <form onSubmit={handleLogin} className="space-y-5">
 
-              {/* Email */}
               <div>
                 <label className="mb-2 block text-sm font-semibold text-gray-700">
                   Email Address
@@ -154,13 +189,10 @@ export default function LoginPage() {
                 />
               </div>
 
-              {/* Password */}
               <div>
-                <div className="mb-2 flex items-center justify-between">
-                  <label className="text-sm font-semibold text-gray-700">
-                    Password
-                  </label>
-                </div>
+                <label className="mb-2 block text-sm font-semibold text-gray-700">
+                  Password
+                </label>
 
                 <div className="relative">
                   <input
@@ -182,14 +214,12 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              {/* Error */}
               {error && (
                 <p className="rounded-lg bg-red-50 p-3 text-sm text-red-600">
                   {error}
                 </p>
               )}
 
-              {/* Submit */}
               <button
                 type="submit"
                 disabled={loading || googleLoading}
@@ -197,6 +227,7 @@ export default function LoginPage() {
               >
                 {loading ? "Signing In..." : "Sign In"}
               </button>
+
             </form>
 
             <p className="mt-8 text-center text-sm text-gray-500">
@@ -215,6 +246,7 @@ export default function LoginPage() {
             >
               ← Back to Home
             </Link>
+
           </div>
         </div>
       </div>

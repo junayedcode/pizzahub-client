@@ -22,6 +22,7 @@ export default function RegisterPage() {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState("");
 
+  // EMAIL REGISTER
   const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError("");
@@ -39,46 +40,85 @@ export default function RegisterPage() {
     try {
       setLoading(true);
 
-      const { error } = await authClient.signUp.email({
+      console.log("Registration Started:", {
+        name,
+        email,
+        accountType,
+      });
+
+      const { data, error } = await authClient.signUp.email({
         name,
         email,
         password,
         role: accountType,
       });
 
+      console.log("Registration Response:", data);
+      console.log("Registration Error:", error);
+
       if (error) {
         setError(error.message || "Registration failed.");
         return;
       }
 
-      router.push(
-        accountType === "vendor"
-          ? "/dashboard/vendor"
-          : "/"
-      );
+      if (!data?.user) {
+        setError("Registration completed, but user information was not returned.");
+        return;
+      }
+
+      console.log("========== REGISTERED USER ==========",error);
+
+      console.log({
+        id: data.user.id,
+        name: data.user.name,
+        email: data.user.email,
+        role: data.user.role,
+        emailVerified: data.user.emailVerified,
+        image: data.user.image,
+        createdAt: data.user.createdAt,
+      });
+
+      console.log("======================================");
+
+      if (accountType === "vendor") {
+        router.push("/dashboard/vendor");
+      } else {
+        router.push("/");
+      }
+
       router.refresh();
-    } catch {
+
+    } catch (err) {
+      console.error("Registration Exception:", err);
       setError("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
+  // GOOGLE SIGNUP
   const handleGoogleSignup = async () => {
     try {
       setError("");
       setGoogleLoading(true);
 
-      const { error } = await authClient.signIn.social({
+      console.log("Google Signup Started");
+
+      const { data, error } = await authClient.signIn.social({
         provider: "google",
-        callbackURL: "/dashboard/customer",
+        callbackURL: "/",
       });
+
+      console.log("Google Signup Response:", data);
+      console.log("Google Signup Error:", error);
 
       if (error) {
         setError(error.message || "Google signup failed.");
         setGoogleLoading(false);
       }
-    } catch {
+
+    } catch (err) {
+      console.error("Google Signup Exception:", err);
       setError("Google signup failed. Please try again.");
       setGoogleLoading(false);
     }
@@ -88,8 +128,9 @@ export default function RegisterPage() {
     <main className="min-h-screen bg-[#fffaf3] p-4 md:p-8">
       <div className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-6xl overflow-hidden rounded-3xl bg-white shadow-xl lg:grid-cols-2">
 
-        {/* Left Side */}
+        {/* LEFT SIDE */}
         <div className="relative flex flex-col justify-between overflow-hidden bg-[#b91c1c] p-8 text-white md:p-12">
+
           <Link href="/" className="text-3xl font-extrabold">
             🍕 PizzaHub
           </Link>
@@ -121,7 +162,7 @@ export default function RegisterPage() {
           <div className="absolute -right-10 top-32 h-40 w-40 rounded-full bg-white/5" />
         </div>
 
-        {/* Right Side */}
+        {/* RIGHT SIDE */}
         <div className="flex items-center justify-center p-6 md:p-12">
           <div className="w-full max-w-md">
 
@@ -135,7 +176,7 @@ export default function RegisterPage() {
               </p>
             </div>
 
-            {/* Google Signup */}
+            {/* GOOGLE SIGNUP */}
             <button
               type="button"
               onClick={handleGoogleSignup}
@@ -154,9 +195,9 @@ export default function RegisterPage() {
               <div className="h-px flex-1 bg-gray-200" />
             </div>
 
+            {/* EMAIL REGISTER FORM */}
             <form onSubmit={handleRegister} className="space-y-4">
 
-              {/* Full Name */}
               <div>
                 <label className="mb-2 block text-sm font-semibold text-gray-700">
                   Full Name
@@ -172,7 +213,6 @@ export default function RegisterPage() {
                 />
               </div>
 
-              {/* Email */}
               <div>
                 <label className="mb-2 block text-sm font-semibold text-gray-700">
                   Email Address
@@ -188,7 +228,6 @@ export default function RegisterPage() {
                 />
               </div>
 
-              {/* Account Type */}
               <div>
                 <label className="mb-2 block text-sm font-semibold text-gray-700">
                   Account Type
@@ -204,7 +243,6 @@ export default function RegisterPage() {
                 </select>
               </div>
 
-              {/* Password */}
               <div>
                 <label className="mb-2 block text-sm font-semibold text-gray-700">
                   Password
@@ -229,9 +267,12 @@ export default function RegisterPage() {
                     {showPassword ? "Hide" : "Show"}
                   </button>
                 </div>
+
+                <p className="mt-2 text-xs text-gray-500">
+                  Minimum 6 characters.
+                </p>
               </div>
 
-              {/* Confirm Password */}
               <div>
                 <label className="mb-2 block text-sm font-semibold text-gray-700">
                   Confirm Password
@@ -249,9 +290,7 @@ export default function RegisterPage() {
 
                   <button
                     type="button"
-                    onClick={() =>
-                      setShowConfirmPassword(!showConfirmPassword)
-                    }
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                     className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-red-600"
                   >
                     {showConfirmPassword ? "Hide" : "Show"}
@@ -259,26 +298,24 @@ export default function RegisterPage() {
                 </div>
               </div>
 
-              {/* Terms */}
               <label className="flex items-start gap-2 text-sm text-gray-600">
                 <input
                   type="checkbox"
                   required
                   className="mt-1 accent-red-600"
                 />
+
                 <span>
                   I agree to the Terms of Service and Privacy Policy.
                 </span>
               </label>
 
-              {/* Error */}
               {error && (
                 <p className="rounded-lg bg-red-50 p-3 text-sm text-red-600">
                   {error}
                 </p>
               )}
 
-              {/* Submit */}
               <button
                 type="submit"
                 disabled={loading || googleLoading}
@@ -286,6 +323,7 @@ export default function RegisterPage() {
               >
                 {loading ? "Creating Account..." : "Create Account"}
               </button>
+
             </form>
 
             <p className="mt-6 text-center text-sm text-gray-500">
@@ -304,6 +342,7 @@ export default function RegisterPage() {
             >
               ← Back to Home
             </Link>
+
           </div>
         </div>
       </div>

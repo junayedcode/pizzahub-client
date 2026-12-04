@@ -8,6 +8,7 @@ import { authClient } from "@/lib/auth-client";
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
   const router = useRouter();
@@ -15,19 +16,17 @@ const Navbar = () => {
 
   const user = session?.user;
 
+  const dashboardHref =
+    user?.role === "admin"
+      ? "/dashboard/admin"
+      : user?.role === "vendor"
+        ? "/dashboard/vendor"
+        : "/dashboard/customer";
+
   const navLinks = [
     { name: "Home", href: "/" },
     { name: "Browse Menu", href: "/menu" },
     { name: "About", href: "/about" },
-    {
-      name: "Dashboard",
-      href:
-        user?.role === "admin"
-          ? "/dashboard/admin"
-          : user?.role === "vendor"
-            ? "/dashboard/vendor"
-            : "/dashboard/customer",
-    },
   ];
 
   const handleLogout = async () => {
@@ -36,7 +35,9 @@ const Navbar = () => {
 
       await authClient.signOut();
 
+      setProfileOpen(false);
       setIsOpen(false);
+
       router.push("/login");
       router.refresh();
     } catch (error) {
@@ -45,6 +46,96 @@ const Navbar = () => {
       setLoggingOut(false);
     }
   };
+
+  const closeMenus = () => {
+    setProfileOpen(false);
+    setIsOpen(false);
+  };
+
+  const initials = user?.name
+    ? user.name
+        .split(" ")
+        .map((word) => word[0])
+        .join("")
+        .slice(0, 2)
+        .toUpperCase()
+    : "U";
+
+  const ProfileDropdown = () => (
+    <div className="relative">
+      <button
+        onClick={() => setProfileOpen(!profileOpen)}
+        className="flex items-center gap-2 rounded-full border border-orange-200 bg-white px-2 py-1.5 transition hover:bg-orange-50"
+        aria-expanded={profileOpen}
+      >
+        {user?.image ? (
+          <img
+            src={user.image}
+            alt="Profile"
+            className="h-9 w-9 rounded-full object-cover"
+          />
+        ) : (
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-red-100 font-bold text-red-600">
+            {initials}
+          </span>
+        )}
+
+        <span className="max-w-28 truncate text-sm font-bold text-gray-800">
+          {user?.name || "My Account"}
+        </span>
+
+        <span
+          className={`text-xs text-gray-500 transition-transform ${
+            profileOpen ? "rotate-180" : ""
+          }`}
+        >
+          ▼
+        </span>
+      </button>
+
+      {profileOpen && (
+        <div className="absolute right-0 top-14 z-50 w-60 overflow-hidden rounded-xl border border-orange-100 bg-white py-2 shadow-xl">
+          <div className="border-b border-gray-100 px-4 py-3">
+            <p className="truncate font-bold text-gray-900">
+              {user?.name}
+            </p>
+            <p className="truncate text-xs text-gray-500">
+              {user?.email}
+            </p>
+            <span className="mt-2 inline-block rounded-full bg-orange-50 px-3 py-1 text-xs font-semibold capitalize text-red-600">
+              {user?.role || "customer"}
+            </span>
+          </div>
+
+          <Link
+            href="/dashboard/profile"
+            onClick={closeMenus}
+            className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 transition hover:bg-orange-50 hover:text-red-600"
+          >
+            👤 My Profile
+          </Link>
+
+          <Link
+            href={dashboardHref}
+            onClick={closeMenus}
+            className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 transition hover:bg-orange-50 hover:text-red-600"
+          >
+            📊 My Dashboard
+          </Link>
+
+          <div className="my-1 border-t border-gray-100" />
+
+          <button
+            onClick={handleLogout}
+            disabled={loggingOut}
+            className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-60"
+          >
+            🚪 {loggingOut ? "Logging out..." : "Logout"}
+          </button>
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-orange-100 bg-[#fffaf3]/95 backdrop-blur-md">
@@ -79,19 +170,7 @@ const Navbar = () => {
           {isPending ? (
             <span className="text-sm text-gray-500">Loading...</span>
           ) : user ? (
-            <>
-              <span className="font-semibold text-gray-800">
-                Hi, {user.name}
-              </span>
-
-              <button
-                onClick={handleLogout}
-                disabled={loggingOut}
-                className="rounded-full bg-red-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-red-200 transition hover:bg-red-700 disabled:opacity-60"
-              >
-                {loggingOut ? "Logging out..." : "Logout"}
-              </button>
-            </>
+            <ProfileDropdown />
           ) : (
             <>
               <Link
@@ -130,7 +209,7 @@ const Navbar = () => {
               <Link
                 key={link.name}
                 href={link.href}
-                onClick={() => setIsOpen(false)}
+                onClick={closeMenus}
                 className="font-semibold text-gray-700 transition hover:text-red-600"
               >
                 {link.name}
@@ -144,9 +223,44 @@ const Navbar = () => {
                 </p>
               ) : user ? (
                 <>
-                  <p className="text-center font-bold text-gray-800">
-                    Welcome, {user.name}
-                  </p>
+                  <div className="flex items-center gap-3">
+                    {user.image ? (
+                      <img
+                        src={user.image}
+                        alt="Profile"
+                        className="h-11 w-11 rounded-full object-cover"
+                      />
+                    ) : (
+                      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-red-100 font-bold text-red-600">
+                        {initials}
+                      </span>
+                    )}
+
+                    <div className="min-w-0">
+                      <p className="truncate font-bold text-gray-900">
+                        {user.name}
+                      </p>
+                      <p className="text-xs capitalize text-gray-500">
+                        {user.role || "customer"}
+                      </p>
+                    </div>
+                  </div>
+
+                  <Link
+                    href="/dashboard/profile"
+                    onClick={closeMenus}
+                    className="rounded-lg px-3 py-3 font-semibold text-gray-700 hover:bg-orange-100"
+                  >
+                    👤 My Profile
+                  </Link>
+
+                  <Link
+                    href={dashboardHref}
+                    onClick={closeMenus}
+                    className="rounded-lg px-3 py-3 font-semibold text-gray-700 hover:bg-orange-100"
+                  >
+                    📊 My Dashboard
+                  </Link>
 
                   <button
                     onClick={handleLogout}
@@ -160,7 +274,7 @@ const Navbar = () => {
                 <>
                   <Link
                     href="/login"
-                    onClick={() => setIsOpen(false)}
+                    onClick={closeMenus}
                     className="rounded-full border border-red-600 py-3 text-center font-bold text-red-600"
                   >
                     Sign In
@@ -168,7 +282,7 @@ const Navbar = () => {
 
                   <Link
                     href="/register"
-                    onClick={() => setIsOpen(false)}
+                    onClick={closeMenus}
                     className="rounded-full bg-red-600 py-3 text-center font-bold text-white"
                   >
                     Get Started
