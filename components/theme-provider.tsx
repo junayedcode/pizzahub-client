@@ -1,7 +1,9 @@
 "use client"
 
 import * as React from "react"
-import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes"
+import * as NextThemes from "next-themes"
+
+const { ThemeProvider: NextThemesProvider, useTheme } = NextThemes
 
 function ThemeProvider({
   children,
@@ -10,8 +12,8 @@ function ThemeProvider({
   return (
     <NextThemesProvider
       attribute="class"
-      defaultTheme="system"
-      enableSystem
+      defaultTheme="light"
+      enableSystem={false}
       disableTransitionOnChange
       {...props}
     >

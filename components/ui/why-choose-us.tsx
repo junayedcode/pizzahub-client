@@ -1,3 +1,7 @@
+"use client";
+
+import { motion } from "framer-motion";
+
 const features = [
   {
     icon: "🚀",
@@ -29,7 +33,13 @@ export default function WhyChooseUs() {
   return (
     <section className="bg-white px-6 py-20">
       <div className="mx-auto max-w-7xl">
-        <div className="mb-12 text-center">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5 }}
+          className="mb-12 text-center"
+        >
           <p className="mb-2 text-sm font-bold uppercase tracking-widest text-red-600">
             Why PizzaHub
           </p>
@@ -42,12 +52,16 @@ export default function WhyChooseUs() {
             Great taste, quality ingredients, and a better pizza ordering
             experience—all in one place.
           </p>
-        </div>
+        </motion.div>
 
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {features.map((feature) => (
-            <div
+          {features.map((feature, index) => (
+            <motion.div
               key={feature.title}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.4, delay: index * 0.08 }}
               className="rounded-2xl border border-orange-100 bg-[#fffaf3] p-7 text-center transition hover:-translate-y-2 hover:shadow-lg"
             >
               <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-red-50 text-3xl">
@@ -61,7 +75,7 @@ export default function WhyChooseUs() {
               <p className="text-sm leading-7 text-gray-600">
                 {feature.description}
               </p>
-            </div>
+            </motion.div>
           ))}
         </div>
       </div>

@@ -14,6 +14,40 @@ export default function Footer() {
             Your favorite pizza, made fresh and delivered with love. Enjoy
             delicious moments with PizzaHub.
           </p>
+
+          <div className="mt-5 flex items-center gap-3">
+            <a
+              href="https://x.com"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="X"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white hover:bg-red-600"
+            >
+              <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current">
+                <path d="M18.9 2H22l-6.8 7.8L23 22h-6.2l-4.9-6.4L6.3 22H3.2l7.2-8.3L2 2h6.3l4.4 5.8L18.9 2Zm-1.1 18h1.7L8.1 3.9H6.3L17.8 20Z" />
+              </svg>
+            </a>
+
+            <a
+              href="https://facebook.com"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Facebook"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-sm font-bold hover:bg-red-600"
+            >
+              f
+            </a>
+
+            <a
+              href="https://instagram.com"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Instagram"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-sm font-bold hover:bg-red-600"
+            >
+              ig
+            </a>
+          </div>
         </div>
 
         {/* Quick Links */}
@@ -33,8 +67,8 @@ export default function Footer() {
           <ul className="space-y-3 text-sm text-gray-400">
             <li><Link href="/register" className="hover:text-red-400">Create Account</Link></li>
             <li><Link href="/dashboard" className="hover:text-red-400">Dashboard</Link></li>
-            <li><Link href="/orders" className="hover:text-red-400">My Orders</Link></li>
-            <li><Link href="/profile" className="hover:text-red-400">My Profile</Link></li>
+            <li><Link href="/dashboard/orders" className="hover:text-red-400">My Orders</Link></li>
+            <li><Link href="/dashboard/profile" className="hover:text-red-400">My Profile</Link></li>
           </ul>
         </div>
 

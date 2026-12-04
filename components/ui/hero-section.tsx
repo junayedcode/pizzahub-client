@@ -1,6 +1,7 @@
+"use client";
 
-import Image from "next/image";
 import Link from "next/link";
+import { motion } from "framer-motion";
 
 const HeroSection = () => {
   return (
@@ -10,9 +11,13 @@ const HeroSection = () => {
       <div className="absolute -bottom-32 -left-32 h-96 w-96 rounded-full bg-red-200/20 blur-3xl" />
 
       <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-5 py-16 md:grid-cols-2 md:py-24 lg:px-8">
-
         {/* Left Content */}
-        <div className="z-10">
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          className="z-10"
+        >
           <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white px-4 py-2 text-sm font-semibold text-red-600 shadow-sm">
             <span>🔥</span>
             Freshly Baked, Always Delicious
@@ -77,10 +82,15 @@ const HeroSection = () => {
               </p>
             </div>
           </div>
-        </div>
+        </motion.div>
 
         {/* Right Image */}
-        <div className="relative mx-auto w-full max-w-xl">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.6, delay: 0.15 }}
+          className="relative mx-auto w-full max-w-xl"
+        >
           {/* Image Background */}
           <div className="absolute inset-5 rounded-full bg-orange-200/60 blur-2xl" />
 
@@ -92,8 +102,6 @@ const HeroSection = () => {
             />
           </div>
 
-     
-
           {/* Floating Label */}
           <div className="absolute -bottom-5 right-2 rounded-2xl bg-white px-5 py-4 shadow-xl sm:-right-5">
             <p className="text-sm font-bold text-gray-900">
@@ -103,8 +111,7 @@ const HeroSection = () => {
               Fresh ingredients, every time
             </p>
           </div>
-        </div>
-
+        </motion.div>
       </div>
     </section>
   );

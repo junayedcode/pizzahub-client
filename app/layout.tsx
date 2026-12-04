@@ -4,6 +4,7 @@ import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils";
 import Navbar from "@/components/ui/navbar";
+import { Toaster } from "sonner";
 
 
 
@@ -29,7 +30,7 @@ export default function RootLayout({
         <ThemeProvider>
           <Navbar/>
           {children}
-         
+          <Toaster richColors position="top-center" />
           </ThemeProvider>
       </body>
     </html>

@@ -1,64 +1,91 @@
-
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { API_URL } from "@/lib/api";
+import type { MenuItem } from "@/lib/types";
+import MenuCard from "@/components/ui/menu-card";
 
-type MenuItem = {
-  _id: string;
-  itemName: string;
-  category: string;
-  description: string;
-  price: number;
-  location: string;
-  image: string;
-  status: string;
-};
+const categories = [
+  "Classic",
+  "Vegetarian",
+  "Meat Lovers",
+  "Specialty",
+  "Sides",
+  "Beverages",
+];
 
-const API_URL = "http://localhost:5000";
+function MenuContent() {
+  const searchParams = useSearchParams();
 
-export default function Menupage() {
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // GET: Fetch Approved Menu Items
-  useEffect(() => {
-    const loadApprovedMenu = async () => {
-      try {
-        const response = await fetch(
-          `${API_URL}/menu?status=Approved`
-        );
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState(searchParams.get("category") || "");
+  const [location, setLocation] = useState("");
+  const [sort, setSort] = useState("newest");
 
-        const result = await response.json();
+  const loadApprovedMenu = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
 
-        console.log("APPROVED MENU:", result);
+      const params = new URLSearchParams();
 
-        if (!response.ok) {
-          throw new Error(result.message || "Menu fetch failed");
-        }
-
-        setMenuItems(
-          Array.isArray(result.data) ? result.data : []
-        );
-      } catch (error) {
-        console.error("Public Menu Error:", error);
-
-        setError(
-          error instanceof Error
-            ? error.message
-            : "Something went wrong!"
-        );
-      } finally {
-        setLoading(false);
+      if (search.trim()) {
+        params.set("search", search.trim());
       }
-    };
 
-    loadApprovedMenu();
-  }, []);
+      if (category) {
+        params.set("category", category);
+      }
+
+      if (location.trim()) {
+        params.set("location", location.trim());
+      }
+
+      if (sort !== "newest") {
+        params.set("sort", sort);
+      }
+
+      const response = await fetch(`${API_URL}/menu?${params.toString()}`);
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Menu fetch failed");
+      }
+
+      setMenuItems(Array.isArray(result.data) ? result.data : []);
+    } catch (loadError) {
+      setError(
+        loadError instanceof Error ? loadError.message : "Something went wrong!"
+      );
+      setMenuItems([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [search, category, location, sort]);
+
+  // Small delay so search does not call the API on every single key press.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      loadApprovedMenu();
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [loadApprovedMenu]);
+
+  const resetFilters = () => {
+    setSearch("");
+    setCategory("");
+    setLocation("");
+    setSort("newest");
+  };
 
   return (
     <main className="min-h-screen bg-[#fffaf3] px-5 py-12 md:px-10">
-
       {/* Header */}
       <section className="mx-auto mb-10 max-w-7xl text-center">
         <p className="font-bold uppercase tracking-widest text-red-600">
@@ -74,6 +101,78 @@ export default function Menupage() {
         </p>
       </section>
 
+      {/* Search and filters */}
+      <section className="mx-auto mb-10 max-w-7xl rounded-2xl border border-orange-100 bg-white p-5 shadow-sm">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <label className="mb-2 block text-sm font-bold text-[#292524]">
+              Search by name
+            </label>
+            <input
+              type="text"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search pizza..."
+              className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-red-500"
+            />
+          </div>
+
+          <div>
+            <label className="mb-2 block text-sm font-bold text-[#292524]">
+              Category
+            </label>
+            <select
+              value={category}
+              onChange={(event) => setCategory(event.target.value)}
+              className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none focus:border-red-500"
+            >
+              <option value="">All Categories</option>
+              {categories.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-2 block text-sm font-bold text-[#292524]">
+              Location
+            </label>
+            <input
+              type="text"
+              value={location}
+              onChange={(event) => setLocation(event.target.value)}
+              placeholder="City or area"
+              className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-red-500"
+            />
+          </div>
+
+          <div>
+            <label className="mb-2 block text-sm font-bold text-[#292524]">
+              Sort by price
+            </label>
+            <select
+              value={sort}
+              onChange={(event) => setSort(event.target.value)}
+              className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none focus:border-red-500"
+            >
+              <option value="newest">Newest first</option>
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+            </select>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={resetFilters}
+          className="mt-4 rounded-xl border border-gray-200 px-4 py-2 text-sm font-bold text-gray-600 hover:bg-gray-50"
+        >
+          Reset Filters
+        </button>
+      </section>
+
       {/* Loading */}
       {loading && (
         <p className="py-16 text-center text-gray-500">
@@ -83,9 +182,7 @@ export default function Menupage() {
 
       {/* Error */}
       {!loading && error && (
-        <p className="py-16 text-center text-red-600">
-          {error}
-        </p>
+        <p className="py-16 text-center text-red-600">{error}</p>
       )}
 
       {/* Empty Menu */}
@@ -94,11 +191,11 @@ export default function Menupage() {
           <div className="text-6xl">🍕</div>
 
           <h2 className="mt-5 text-2xl font-extrabold text-[#292524]">
-            No Menu Items Available
+            No Menu Items Found
           </h2>
 
           <p className="mt-2 text-gray-500">
-            Our approved menu items will appear here.
+            Try a different search or category.
           </p>
         </div>
       )}
@@ -107,55 +204,18 @@ export default function Menupage() {
       {!loading && !error && menuItems.length > 0 && (
         <section className="mx-auto grid max-w-7xl gap-7 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {menuItems.map((item) => (
-            <div
-              key={item._id}
-              className="overflow-hidden rounded-2xl border border-orange-100 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
-            >
-              {/* Food Image */}
-              {item.image ? (
-                <img
-                  src={item.image}
-                  alt={item.itemName}
-                  className="h-52 w-full object-cover"
-                />
-              ) : (
-                <div className="flex h-52 items-center justify-center bg-orange-50 text-6xl">
-                  🍕
-                </div>
-              )}
-
-              {/* Food Information */}
-              <div className="p-5">
-                <p className="text-xs font-bold uppercase tracking-wider text-red-600">
-                  {item.category}
-                </p>
-
-                <h2 className="mt-2 text-xl font-extrabold text-[#292524]">
-                  {item.itemName}
-                </h2>
-
-                <p className="mt-2 min-h-10 text-sm text-gray-500">
-                  {item.description}
-                </p>
-
-                <p className="mt-3 text-sm text-gray-500">
-                  📍 {item.location}
-                </p>
-
-                <div className="mt-5 flex items-center justify-between border-t border-gray-100 pt-4">
-                  <span className="text-xl font-extrabold text-red-600">
-                    ৳{item.price}
-                  </span>
-
-                  <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-bold text-green-700">
-                    Available
-                  </span>
-                </div>
-              </div>
-            </div>
+            <MenuCard key={item._id} item={item} />
           ))}
         </section>
       )}
     </main>
+  );
+}
+
+export default function MenuPage() {
+  return (
+    <Suspense fallback={<p className="py-16 text-center">Loading menu...</p>}>
+      <MenuContent />
+    </Suspense>
   );
 }

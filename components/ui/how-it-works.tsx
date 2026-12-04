@@ -1,3 +1,7 @@
+"use client";
+
+import { motion } from "framer-motion";
+
 const steps = [
   {
     number: "01",
@@ -26,7 +30,13 @@ export default function HowItWorks() {
   return (
     <section className="bg-[#fffaf3] px-6 py-20">
       <div className="mx-auto max-w-7xl">
-        <div className="mb-14 text-center">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5 }}
+          className="mb-14 text-center"
+        >
           <p className="mb-2 text-sm font-bold uppercase tracking-widest text-red-600">
             Simple Process
           </p>
@@ -39,11 +49,18 @@ export default function HowItWorks() {
             Ordering your favorite pizza has never been easier. Just follow
             these three simple steps.
           </p>
-        </div>
+        </motion.div>
 
         <div className="grid gap-10 md:grid-cols-3">
           {steps.map((step, index) => (
-            <div key={step.number} className="relative text-center">
+            <motion.div
+              key={step.number}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.4, delay: index * 0.1 }}
+              className="relative text-center"
+            >
               <div className="relative mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-white text-5xl shadow-md">
                 {step.icon}
 
@@ -59,7 +76,7 @@ export default function HowItWorks() {
               <p className="mx-auto max-w-xs text-sm leading-7 text-gray-600">
                 {step.description}
               </p>
-            </div>
+            </motion.div>
           ))}
         </div>
       </div>

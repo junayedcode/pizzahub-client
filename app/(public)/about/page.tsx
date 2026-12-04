@@ -46,7 +46,7 @@ export default function AboutPage() {
             <h1 className="text-4xl font-extrabold leading-tight sm:text-5xl lg:text-6xl">
               More Than Pizza,
               <br />
-              It's an Experience!
+              It&apos;s an Experience!
             </h1>
 
             <p className="mx-auto mt-6 max-w-2xl text-base leading-8 text-red-50 sm:text-lg">

@@ -23,10 +23,20 @@ const Navbar = () => {
         ? "/dashboard/vendor"
         : "/dashboard/customer";
 
+  const roleLink =
+    user?.role === "customer"
+      ? { name: "My Orders", href: "/dashboard/orders" }
+      : user?.role === "vendor"
+        ? { name: "My Menu", href: "/dashboard/vendor" }
+        : user?.role === "admin"
+          ? { name: "Admin Panel", href: "/dashboard/admin" }
+          : null;
+
   const navLinks = [
     { name: "Home", href: "/" },
     { name: "Browse Menu", href: "/menu" },
     { name: "About", href: "/about" },
+    ...(roleLink ? [roleLink] : []),
   ];
 
   const handleLogout = async () => {
@@ -61,7 +71,7 @@ const Navbar = () => {
         .toUpperCase()
     : "U";
 
-  const ProfileDropdown = () => (
+  const profileDropdown = (
     <div className="relative">
       <button
         onClick={() => setProfileOpen(!profileOpen)}
@@ -170,7 +180,7 @@ const Navbar = () => {
           {isPending ? (
             <span className="text-sm text-gray-500">Loading...</span>
           ) : user ? (
-            <ProfileDropdown />
+            profileDropdown
           ) : (
             <>
               <Link

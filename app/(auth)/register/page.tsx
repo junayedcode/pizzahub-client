@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 
 export default function RegisterPage() {
@@ -29,11 +30,23 @@ export default function RegisterPage() {
 
     if (password.length < 6) {
       setError("Password must be at least 6 characters.");
+      toast.error("Password must be at least 6 characters.");
+      return;
+    }
+
+    if (!/[A-Z]/.test(password) || !/[a-z]/.test(password)) {
+      setError(
+        "Password must contain at least one uppercase and one lowercase letter."
+      );
+      toast.error(
+        "Password must contain at least one uppercase and one lowercase letter."
+      );
       return;
     }
 
     if (password !== confirmPassword) {
       setError("Passwords do not match.");
+      toast.error("Passwords do not match.");
       return;
     }
 
@@ -58,11 +71,13 @@ export default function RegisterPage() {
 
       if (error) {
         setError(error.message || "Registration failed.");
+        toast.error(error.message || "Registration failed.");
         return;
       }
 
       if (!data?.user) {
         setError("Registration completed, but user information was not returned.");
+        toast.error("Registration completed, but user information was not returned.");
         return;
       }
 
@@ -80,10 +95,12 @@ export default function RegisterPage() {
 
       console.log("======================================");
 
+      toast.success("Account created successfully!");
+
       if (accountType === "vendor") {
         router.push("/dashboard/vendor");
       } else {
-        router.push("/");
+        router.push("/dashboard/customer");
       }
 
       router.refresh();
@@ -91,6 +108,7 @@ export default function RegisterPage() {
     } catch (err) {
       console.error("Registration Exception:", err);
       setError("Something went wrong. Please try again.");
+      toast.error("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -106,7 +124,7 @@ export default function RegisterPage() {
 
       const { data, error } = await authClient.signIn.social({
         provider: "google",
-        callbackURL: "/",
+        callbackURL: "/dashboard/customer",
       });
 
       console.log("Google Signup Response:", data);

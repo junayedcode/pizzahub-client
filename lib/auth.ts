@@ -1,6 +1,6 @@
-
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { APIError, betterAuth } from "better-auth";
+import { createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { jwt } from "better-auth/plugins";
 import { MongoClient } from "mongodb";
@@ -25,12 +25,19 @@ export const auth = betterAuth({
 
   user: {
     additionalFields: {
+      // Role can be sent during sign up, but the create hook below
+      // only allows "vendor" or "customer". Admin is never public.
       role: {
         type: "string",
-        input: false,
+        input: true,
         defaultValue: "customer",
       },
       phone: {
+        type: "string",
+        input: true,
+        required: false,
+      },
+      businessName: {
         type: "string",
         input: true,
         required: false,
@@ -40,38 +47,84 @@ export const auth = betterAuth({
         input: false,
         defaultValue: false,
       },
+      subscriptionPlan: {
+        type: "string",
+        input: false,
+        defaultValue: "free",
+      },
+      subscriptionExpiresAt: {
+        type: "string",
+        input: false,
+        required: false,
+      },
     },
+  },
+
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      // Password must have at least one uppercase and one lowercase letter.
+      if (ctx.path === "/sign-up/email") {
+        const password = ctx.body?.password;
+
+        if (typeof password === "string") {
+          const hasUppercase = /[A-Z]/.test(password);
+          const hasLowercase = /[a-z]/.test(password);
+
+          if (!hasUppercase || !hasLowercase) {
+            throw new APIError("BAD_REQUEST", {
+              message:
+                "Password must contain at least one uppercase and one lowercase letter.",
+            });
+          }
+        }
+      }
+    }),
   },
 
   databaseHooks: {
-  user: {
-    create: {
-      before: async (user) => {
-        return {
-          data: {
-            ...user,
-            role: "customer",
-            isBlocked: false,
-          },
-        };
-      },
-    },
+    user: {
+      create: {
+        before: async (user) => {
+          // Public sign up can only create customer or vendor accounts.
+          const safeRole = user.role === "vendor" ? "vendor" : "customer";
 
-    update: {
-      before: async (user) => {
-        if (
-          user.role !== undefined &&
-          user.role !== "admin" &&
-          user.role !== "customer"
-        ) {
-          throw new APIError("BAD_REQUEST", {
-            message: "Invalid user role",
-          });
-        }
+          return {
+            data: {
+              ...user,
+              role: safeRole,
+              isBlocked: false,
+              subscriptionPlan: "free",
+            },
+          };
+        },
+      },
+
+      update: {
+        before: async (user) => {
+          // Users must not be able to change their own role,
+          // blocked status or subscription from profile settings.
+          if (user.role !== undefined) {
+            throw new APIError("BAD_REQUEST", {
+              message: "Role cannot be changed from profile settings",
+            });
+          }
+
+          if (user.isBlocked !== undefined) {
+            throw new APIError("BAD_REQUEST", {
+              message: "Blocked status cannot be changed from profile settings",
+            });
+          }
+
+          if (user.subscriptionPlan !== undefined) {
+            throw new APIError("BAD_REQUEST", {
+              message:
+                "Subscription plan cannot be changed from profile settings",
+            });
+          }
+        },
       },
     },
   },
-},
 
   plugins: [
     jwt({

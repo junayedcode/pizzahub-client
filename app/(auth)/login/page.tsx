@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 
 export default function LoginPage() {
@@ -36,6 +37,7 @@ export default function LoginPage() {
 
       if (error) {
         setError(error.message || "Invalid email or password.");
+        toast.error(error.message || "Invalid email or password.");
         return;
       }
 
@@ -54,12 +56,21 @@ export default function LoginPage() {
 
       const role = data.user.role;
 
+      toast.success("Signed in successfully!");
+
+      // If the user was sent here from a menu details page, return there.
+      const redirectParam = new URLSearchParams(window.location.search).get(
+        "redirect"
+      );
+
       if (role === "admin") {
         router.push("/dashboard/admin");
       } else if (role === "vendor") {
         router.push("/dashboard/vendor");
+      } else if (redirectParam && redirectParam.startsWith("/")) {
+        router.push(redirectParam);
       } else {
-        router.push("/");
+        router.push("/dashboard/customer");
       }
 
       router.refresh();
@@ -67,6 +78,7 @@ export default function LoginPage() {
     } catch (err) {
       console.error("Login Exception:", err);
       setError("Something went wrong. Please try again.");
+      toast.error("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -231,7 +243,7 @@ export default function LoginPage() {
             </form>
 
             <p className="mt-8 text-center text-sm text-gray-500">
-              Don't have an account?{" "}
+              Don&apos;t have an account?{" "}
               <Link
                 href="/register"
                 className="font-bold text-red-600 hover:underline"

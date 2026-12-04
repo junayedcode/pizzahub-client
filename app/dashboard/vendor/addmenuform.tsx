@@ -2,71 +2,130 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
+import type { MenuItem } from "@/lib/types";
+
+export type MenuFormData = {
+  itemName: string;
+  category: string;
+  description: string;
+  price: number;
+  location: string;
+  images: string[];
+};
 
 interface AddMenuFormProps {
   onCancel: () => void;
-  onSubmit: (data: {
-    itemName: string;
-    category: string;
-    description: string;
-    price: number;
-    location: string;
-    image: string;
-  }) => void | Promise<void>;
+  onSubmit: (data: MenuFormData) => void | Promise<void>;
+  initialData?: MenuItem | null;
 }
 
 const inputClass =
   "w-full rounded-xl border border-gray-200 px-4 py-3 text-sm text-[#292524] outline-none transition placeholder:text-gray-400 focus:border-red-500 focus:ring-2 focus:ring-red-100";
 
+const categories = [
+  "Classic Pizzas",
+  "Vegetarian Pizzas",
+  "Meat Lovers",
+  "Specialty / Gourmet Pizzas",
+  "Sides & Appetizers",
+  "Beverages & Desserts",
+];
+
 export default function AddMenuForm({
   onCancel,
   onSubmit,
+  initialData,
 }: AddMenuFormProps) {
-  const [itemName, setItemName] = useState("");
-  const [category, setCategory] = useState("");
-  const [description, setDescription] = useState("");
-  const [price, setPrice] = useState("");
-  const [location, setLocation] = useState("");
-  const [image, setImage] = useState("");
+  const [itemName, setItemName] = useState(initialData?.itemName || "");
+  const [category, setCategory] = useState(initialData?.category || "");
+  const [description, setDescription] = useState(
+    initialData?.description || ""
+  );
+  const [price, setPrice] = useState(
+    initialData ? String(initialData.price) : ""
+  );
+  const [location, setLocation] = useState(initialData?.location || "");
+
+  const [imageUrls, setImageUrls] = useState<string[]>(
+    initialData?.images?.length
+      ? initialData.images
+      : initialData?.image
+        ? [initialData.image]
+        : [""]
+  );
 
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const handleImageChange = (index: number, value: string) => {
+    setImageUrls((previous) =>
+      previous.map((image, i) => (i === index ? value : image))
+    );
+  };
+
+  const addImageField = () => {
+    if (imageUrls.length >= 5) {
+      toast.error("You can add maximum 5 images.");
+      return;
+    }
+
+    setImageUrls((previous) => [...previous, ""]);
+  };
+
+  const removeImageField = (index: number) => {
+    setImageUrls((previous) => previous.filter((_, i) => i !== index));
+  };
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const images = imageUrls
+      .map((url) => url.trim())
+      .filter(Boolean);
+
+    const menuData = {
+      itemName: itemName.trim(),
+      category,
+      description: description.trim(),
+      price: Number(price),
+      location: location.trim(),
+    };
+
+    if (
+      !menuData.itemName ||
+      !menuData.category ||
+      !menuData.description ||
+      !menuData.location ||
+      price === "" ||
+      !Number.isFinite(menuData.price) ||
+      menuData.price <= 0
+    ) {
+      toast.error("Please fill in all fields correctly!");
+      return;
+    }
+
+    if (images.length === 0) {
+      toast.error("Please provide at least one image URL.");
+      return;
+    }
+
+    if (images.some((url) => !/^https?:\/\/.+/i.test(url))) {
+      toast.error("Please enter valid image URLs.");
+      return;
+    }
 
     try {
       setLoading(true);
 
-      const menuData = {
-        itemName: itemName.trim(),
-        category,
-        description: description.trim(),
-        price: Number(price),
-        location: location.trim(),
-        image: image.trim(),
-      };
-
-      if (
-        !menuData.itemName ||
-        !menuData.category ||
-        !menuData.description ||
-        !menuData.location ||
-        !menuData.image ||
-        price === "" ||
-        !Number.isFinite(menuData.price) ||
-        menuData.price <= 0
-      ) {
-        alert("Please fill in all fields correctly!");
-        return;
-      }
-
-      console.log("Sending Menu Data:", menuData);
-
-      await onSubmit(menuData);
-
+      await onSubmit({
+        ...menuData,
+        images,
+      });
     } catch (error) {
       console.error("Add Menu Error:", error);
-      alert("Menu added failed!");
+      toast.error(
+        error instanceof Error ? error.message : "Menu save failed!"
+      );
     } finally {
       setLoading(false);
     }
@@ -74,18 +133,18 @@ export default function AddMenuForm({
 
   return (
     <div className="max-w-4xl rounded-2xl border border-orange-100 bg-white p-6 shadow-sm md:p-8">
-
       <div className="mb-6">
         <h2 className="text-xl font-extrabold text-[#292524]">
-          Add New Pizza
+          {initialData ? "Edit Pizza" : "Add New Pizza"}
         </h2>
         <p className="mt-2 text-sm text-gray-500">
-          Fill in the details to add a new item to your menu.
+          {initialData
+            ? "Update the details of your menu item."
+            : "Fill in the details to add a new item to your menu."}
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
-
         <div>
           <label className="mb-2 block text-sm font-bold text-[#292524]">
             Item Name *
@@ -93,7 +152,7 @@ export default function AddMenuForm({
           <input
             required
             value={itemName}
-            onChange={(e) => setItemName(e.target.value)}
+            onChange={(event) => setItemName(event.target.value)}
             placeholder="Example: Classic Pepperoni Pizza"
             className={inputClass}
           />
@@ -107,16 +166,15 @@ export default function AddMenuForm({
             <select
               required
               value={category}
-              onChange={(e) => setCategory(e.target.value)}
+              onChange={(event) => setCategory(event.target.value)}
               className={`${inputClass} bg-white`}
             >
               <option value="">Select Category</option>
-              <option value="Classic">Classic</option>
-              <option value="Vegetarian">Vegetarian</option>
-              <option value="Meat Lovers">Meat Lovers</option>
-              <option value="Specialty/Gourmet">Specialty / Gourmet</option>
-              <option value="Sides/Appetizers">Sides / Appetizers</option>
-              <option value="Beverages/Desserts">Beverages / Desserts</option>
+              {categories.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -129,7 +187,7 @@ export default function AddMenuForm({
               min="1"
               type="number"
               value={price}
-              onChange={(e) => setPrice(e.target.value)}
+              onChange={(event) => setPrice(event.target.value)}
               placeholder="Example: 450"
               className={inputClass}
             />
@@ -144,7 +202,7 @@ export default function AddMenuForm({
             required
             rows={5}
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            onChange={(event) => setDescription(event.target.value)}
             placeholder="Describe your pizza and ingredients..."
             className={`${inputClass} resize-none`}
           />
@@ -157,7 +215,7 @@ export default function AddMenuForm({
           <input
             required
             value={location}
-            onChange={(e) => setLocation(e.target.value)}
+            onChange={(event) => setLocation(event.target.value)}
             placeholder="Example: Dhanmondi, Dhaka"
             className={inputClass}
           />
@@ -165,31 +223,68 @@ export default function AddMenuForm({
 
         <div>
           <label className="mb-2 block text-sm font-bold text-[#292524]">
-            Food Image URL *
+            Food Image URLs *
           </label>
-          <input
-            required
-            type="url"
-            value={image}
-            onChange={(e) => setImage(e.target.value)}
-            placeholder="Paste your ImgBB image URL"
-            className={inputClass}
-          />
+
+          <div className="space-y-3">
+            {imageUrls.map((url, index) => (
+              <div key={index} className="flex gap-2">
+                <input
+                  type="url"
+                  value={url}
+                  onChange={(event) =>
+                    handleImageChange(index, event.target.value)
+                  }
+                  placeholder="https://example.com/pizza.jpg"
+                  className={inputClass}
+                />
+
+                {imageUrls.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => removeImageField(index)}
+                    className="rounded-xl bg-red-50 px-4 font-bold text-red-600"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {imageUrls.length < 5 && (
+            <button
+              type="button"
+              onClick={addImageField}
+              className="mt-3 rounded-lg bg-orange-50 px-4 py-2 text-sm font-bold text-orange-700"
+            >
+              + Add Another Image
+            </button>
+          )}
+
           <p className="mt-2 text-xs text-gray-400">
-            Paste your ImgBB image URL.
+            Add up to 5 direct image URLs.
           </p>
         </div>
 
-        {image && (
+        {imageUrls.some((url) => url.trim()) && (
           <div>
             <p className="mb-2 text-sm font-bold text-[#292524]">
               Image Preview
             </p>
-            <img
-              src={image}
-              alt="Pizza preview"
-              className="h-48 w-full rounded-xl border border-orange-100 object-cover sm:w-72"
-            />
+
+            <div className="flex flex-wrap gap-3">
+              {imageUrls
+                .filter((url) => url.trim())
+                .map((url, index) => (
+                  <img
+                    key={`${index}-${url}`}
+                    src={url}
+                    alt="Pizza preview"
+                    className="h-28 w-36 rounded-xl border border-orange-100 object-cover"
+                  />
+                ))}
+            </div>
           </div>
         )}
 
@@ -199,7 +294,11 @@ export default function AddMenuForm({
             disabled={loading}
             className="rounded-xl bg-red-600 px-7 py-3 font-bold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {loading ? "Adding..." : "+ Add Menu Item"}
+            {loading
+              ? "Saving..."
+              : initialData
+                ? "Save Changes"
+                : "+ Add Menu Item"}
           </button>
 
           <button
@@ -211,7 +310,6 @@ export default function AddMenuForm({
             Cancel
           </button>
         </div>
-
       </form>
     </div>
   );
