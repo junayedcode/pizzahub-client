@@ -7,7 +7,11 @@ import { stripe } from '../../../lib/stripe'
 export async function POST() {
   try {
     const headersList = await headers()
-    const origin = headersList.get('origin') || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+
+    const origin =
+      headersList.get('origin') ||
+      process.env.NEXT_PUBLIC_APP_URL ||
+      'http://localhost:3000'
 
     const session = await stripe.checkout.sessions.create({
       line_items: [
@@ -21,13 +25,16 @@ export async function POST() {
       integration_identifier: '{{INTEGRATION_ID}}',
     })
 
-    if (!session.url) {
+    const checkoutUrl = session.url
+
+    if (typeof checkoutUrl !== 'string') {
       throw new Error('Stripe Checkout URL not found')
     }
 
-    return NextResponse.redirect(session.url, 303)
+    return NextResponse.redirect(checkoutUrl, 303)
   } catch (err) {
-    const error = err instanceof Error ? err : new Error(String(err))
+    const error =
+      err instanceof Error ? err : new Error(String(err))
 
     return NextResponse.json(
       { error: error.message },
