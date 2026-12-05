@@ -70,7 +70,7 @@ export default function LoginPage() {
       } else if (redirectParam && redirectParam.startsWith("/")) {
         router.push(redirectParam);
       } else {
-        router.push("/dashboard/customer");
+        router.push("/");
       }
 
       router.refresh();
@@ -94,7 +94,7 @@ export default function LoginPage() {
 
       const { data, error } = await authClient.signIn.social({
         provider: "google",
-        callbackURL: "/dashboard/customer",
+        callbackURL: "/",
       });
 
       console.log("Google Login Response:", data);
