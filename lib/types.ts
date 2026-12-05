@@ -55,7 +55,11 @@ export type UserProfile = {
 export type SubscriptionInfo = {
   plan: string;
   isPremium: boolean;
+  status?: string;
   subscriptionExpiresAt: string | null;
+  cancelAtPeriodEnd?: boolean;
+  canManage?: boolean;
+  priceConfigured?: boolean;
   freeLimit: number;
   activeItems: number;
   totalItems: number;

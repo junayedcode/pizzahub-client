@@ -1,15 +1,11 @@
-import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { APIError, betterAuth } from "better-auth";
 import { createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { jwt } from "better-auth/plugins";
-import { MongoClient } from "mongodb";
-
-const client = new MongoClient(process.env.MONGODB_URL as string);
-const db = client.db("pizzahub-client");
+import { authDatabase } from "@/lib/mongodb";
 
 export const auth = betterAuth({
-  database: mongodbAdapter(db, { client }),
+  database: authDatabase,
 
   emailAndPassword: {
     enabled: true,
@@ -52,7 +48,27 @@ export const auth = betterAuth({
         input: false,
         defaultValue: "free",
       },
+      subscriptionStatus: {
+        type: "string",
+        input: false,
+        defaultValue: "inactive",
+      },
       subscriptionExpiresAt: {
+        type: "string",
+        input: false,
+        required: false,
+      },
+      subscriptionCancelAtPeriodEnd: {
+        type: "boolean",
+        input: false,
+        defaultValue: false,
+      },
+      stripeCustomerId: {
+        type: "string",
+        input: false,
+        required: false,
+      },
+      stripeSubscriptionId: {
         type: "string",
         input: false,
         required: false,

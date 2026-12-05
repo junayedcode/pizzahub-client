@@ -27,6 +27,9 @@ export default function VendorDashboardClient() {
     null
   );
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
+  const [subscriptionAction, setSubscriptionAction] = useState<
+    "" | "checkout" | "cancel" | "resume"
+  >("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -71,6 +74,92 @@ export default function VendorDashboardClient() {
     setSubscription(result.data);
   }, []);
 
+  const handleUpgrade = async () => {
+    setSubscriptionAction("checkout");
+
+    try {
+      const response = await apiFetch("/subscription/checkout", {
+        method: "POST",
+      });
+      const result = await response.json();
+
+      if (!response.ok || !result.url) {
+        throw new Error(
+          result.message || "Could not start subscription checkout"
+        );
+      }
+
+      window.location.assign(result.url);
+    } catch (checkoutError) {
+      toast.error(
+        checkoutError instanceof Error
+          ? checkoutError.message
+          : "Subscription checkout failed"
+      );
+      setSubscriptionAction("");
+    }
+  };
+
+  const handleCancelSubscription = async () => {
+    if (
+      !window.confirm(
+        "Premium stays active until the end of the current billing period. Cancel renewal?"
+      )
+    ) {
+      return;
+    }
+
+    setSubscriptionAction("cancel");
+
+    try {
+      const response = await apiFetch("/subscription/cancel", {
+        method: "POST",
+      });
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Could not cancel subscription");
+      }
+
+      toast.success(result.message || "Subscription cancellation scheduled.");
+      await loadSubscription();
+    } catch (cancelError) {
+      toast.error(
+        cancelError instanceof Error
+          ? cancelError.message
+          : "Subscription cancellation failed"
+      );
+    } finally {
+      setSubscriptionAction("");
+    }
+  };
+
+  const handleResumeSubscription = async () => {
+    setSubscriptionAction("resume");
+
+    try {
+      const response = await apiFetch("/subscription/resume", {
+        method: "POST",
+      });
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Could not resume subscription");
+      }
+
+      toast.success(result.message || "Subscription renewal resumed.");
+      await loadSubscription();
+    } catch (resumeError) {
+      toast.error(
+        resumeError instanceof Error
+          ? resumeError.message
+          : "Subscription resume failed"
+      );
+    } finally {
+      setSubscriptionAction("");
+    }
+  };
+
   const loadDashboard = useCallback(async () => {
     try {
       // Wait one tick before updating state when called from an effect.
@@ -97,6 +186,39 @@ export default function VendorDashboardClient() {
 
     return () => clearTimeout(timer);
   }, [loadDashboard]);
+
+  // The checkout success URL only tells us Stripe finished; the webhook is
+  // still the source of truth, so refresh the plan shortly after returning.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const checkoutState = params.get("subscription");
+
+    if (!checkoutState) {
+      return;
+    }
+
+    window.history.replaceState(null, "", window.location.pathname);
+
+    const openTabTimer = setTimeout(() => {
+      setActiveTab("subscription");
+    }, 0);
+
+    if (checkoutState === "cancelled") {
+      toast.info("Premium checkout was cancelled.");
+      return () => clearTimeout(openTabTimer);
+    }
+
+    toast.success("Payment received. Activating Premium…");
+
+    const refreshTimer = setTimeout(() => {
+      loadSubscription().catch(() => {});
+    }, 2500);
+
+    return () => {
+      clearTimeout(openTabTimer);
+      clearTimeout(refreshTimer);
+    };
+  }, [loadSubscription]);
 
   const handleSaveItem = async (data: MenuFormData) => {
     const url = editingItem ? `/menu/${editingItem._id}` : "/menu";
@@ -605,23 +727,73 @@ export default function VendorDashboardClient() {
             {activeTab === "subscription" && (
               <section>
                 <div className="mb-6 rounded-2xl border border-orange-200 bg-white p-6">
-                  <span className="rounded-full bg-orange-100 px-3 py-1 text-xs font-bold text-orange-700">
-                    CURRENT PLAN
-                  </span>
-                  <h2 className="mt-3 text-2xl font-extrabold text-[#292524]">
-                    {planName} Plan
-                  </h2>
-                  <p className="mt-2 text-sm text-gray-500">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <span className="rounded-full bg-orange-100 px-3 py-1 text-xs font-bold text-orange-700">
+                        CURRENT PLAN
+                      </span>
+                      <h2 className="mt-3 text-2xl font-extrabold text-[#292524]">
+                        {planName} Plan
+                      </h2>
+                    </div>
+
+                    <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-bold uppercase text-gray-600">
+                      {(
+                        subscription?.status ||
+                        (subscription?.isPremium ? "active" : "inactive")
+                      ).replace(/_/g, " ")}
+                    </span>
+                  </div>
+
+                  <p className="mt-3 text-sm text-gray-500">
                     Active menu items: {subscription?.activeItems || 0} /{" "}
                     {subscription?.isPremium
                       ? "Unlimited"
                       : subscription?.freeLimit || 3}
                   </p>
+
+                  {subscription?.subscriptionExpiresAt && (
+                    <p className="mt-1 text-sm text-gray-500">
+                      {subscription.isPremium
+                        ? subscription.cancelAtPeriodEnd
+                          ? `Premium ends on ${formatDate(
+                              subscription.subscriptionExpiresAt
+                            )}`
+                          : `Next billing date: ${formatDate(
+                              subscription.subscriptionExpiresAt
+                            )}`
+                        : `Previous subscription ended on ${formatDate(
+                            subscription.subscriptionExpiresAt
+                          )}`}
+                    </p>
+                  )}
+
                   {subscription?.isPremium && (
                     <span className="mt-3 inline-block rounded-full bg-green-100 px-3 py-1 text-xs font-bold text-green-700">
                       ⭐ Premium Vendor
                     </span>
                   )}
+
+                  {subscription?.isPremium &&
+                    subscription.cancelAtPeriodEnd && (
+                      <div className="mt-4 rounded-xl bg-amber-50 p-3">
+                        <p className="text-sm text-amber-800">
+                          Your subscription is set to cancel at the end of the
+                          current billing period. Premium stays active until
+                          then.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={handleResumeSubscription}
+                          disabled={Boolean(subscriptionAction)}
+                          className="mt-3 rounded-xl bg-amber-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {subscriptionAction === "resume"
+                            ? "Resuming…"
+                            : "Resume renewal"}
+                        </button>
+                      </div>
+                    )}
                 </div>
 
                 <div className="grid gap-6 lg:grid-cols-2">
@@ -661,14 +833,46 @@ export default function VendorDashboardClient() {
                       <li>✓ Premium vendor badge</li>
                       <li>✓ All Free Plan features</li>
                     </ul>
-                    <button
-                      disabled
-                      className="w-full cursor-not-allowed rounded-xl bg-red-600 py-3 font-bold text-white opacity-70"
-                    >
-                      {subscription?.isPremium
-                        ? "Premium Active"
-                        : "Payment Integration Coming Soon"}
-                    </button>
+
+                    {subscription?.isPremium ? (
+                      <>
+                        <button
+                          disabled
+                          className="w-full rounded-xl bg-green-600 py-3 font-bold text-white"
+                        >
+                          ✓ Premium Active
+                        </button>
+                        {subscription.canManage &&
+                          !subscription.cancelAtPeriodEnd && (
+                            <button
+                              type="button"
+                              onClick={handleCancelSubscription}
+                              disabled={Boolean(subscriptionAction)}
+                              className="mt-3 w-full rounded-xl border border-gray-200 py-3 text-sm font-bold text-gray-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                              {subscriptionAction === "cancel"
+                                ? "Scheduling cancellation…"
+                                : "Cancel renewal"}
+                            </button>
+                          )}
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleUpgrade}
+                        disabled={
+                          subscriptionAction === "checkout" ||
+                          subscription?.priceConfigured === false
+                        }
+                        className="w-full rounded-xl bg-red-600 py-3 font-bold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {subscriptionAction === "checkout"
+                          ? "Redirecting to Stripe…"
+                          : subscription?.priceConfigured === false
+                            ? "Payments not configured"
+                            : "Upgrade to Premium"}
+                      </button>
+                    )}
                   </div>
                 </div>
               </section>
