@@ -72,6 +72,7 @@ export default function VendorDashboardClient() {
     }
 
     setSubscription(result.data);
+    return result.data;
   }, []);
 
   const handleUpgrade = async () => {
@@ -210,9 +211,28 @@ export default function VendorDashboardClient() {
 
     toast.success("Payment received. Activating Premium…");
 
-    const refreshTimer = setTimeout(() => {
-      loadSubscription().catch(() => {});
-    }, 2500);
+    let attempts = 0;
+    let refreshTimer: ReturnType<typeof setTimeout>;
+
+    const refreshSubscription = async () => {
+      attempts += 1;
+
+      try {
+        const latestSubscription = await loadSubscription();
+
+        if (latestSubscription?.isPremium || attempts >= 8) {
+          return;
+        }
+      } catch {
+        if (attempts >= 8) {
+          return;
+        }
+      }
+
+      refreshTimer = setTimeout(refreshSubscription, 1500);
+    };
+
+    refreshTimer = setTimeout(refreshSubscription, 1500);
 
     return () => {
       clearTimeout(openTabTimer);
@@ -688,6 +708,9 @@ export default function VendorDashboardClient() {
                         <div className="mt-4 grid gap-3 text-sm text-gray-600 md:grid-cols-2">
                           <p>📅 Delivery: {formatDate(order.deliveryDate)}</p>
                           <p>💰 Amount: ৳{order.itemPrice}</p>
+                          <p>
+                            💳 Payment: {order.paymentStatus || "unpaid"}
+                          </p>
                           <p>📍 Address: {order.deliveryAddress}</p>
                           <p>🕒 Requested: {formatDate(order.createdAt)}</p>
                         </div>
@@ -700,13 +723,17 @@ export default function VendorDashboardClient() {
 
                         {order.status === "pending" && (
                           <div className="mt-4 flex flex-wrap gap-3">
-                            <button
-                              type="button"
-                              onClick={() => handleOrderAction(order._id, "accept")}
-                              className="rounded-xl bg-green-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-green-700"
-                            >
-                              ✓ Accept Order
-                            </button>
+                            {order.paymentStatus === "paid" && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleOrderAction(order._id, "accept")
+                                }
+                                className="rounded-xl bg-green-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-green-700"
+                              >
+                                ✓ Accept Order
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => handleOrderAction(order._id, "reject")}

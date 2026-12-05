@@ -32,6 +32,8 @@ export type Order = {
   deliveryAddress: string;
   message: string;
   status: string;
+  paymentStatus?: string;
+  stripeSessionId?: string;
   createdAt: string;
   acceptedAt?: string;
   rejectedAt?: string;

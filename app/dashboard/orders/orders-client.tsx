@@ -15,12 +15,14 @@ export default function CustomerOrdersClient() {
   const [error, setError] = useState("");
   const [cancellingId, setCancellingId] = useState("");
 
-  const loadOrders = useCallback(async () => {
+  const loadOrders = useCallback(async (showLoading = true) => {
     try {
       // Wait one tick before updating state when called from an effect.
       await Promise.resolve();
-      setLoading(true);
-      setError("");
+      if (showLoading) {
+        setLoading(true);
+        setError("");
+      }
 
       const response = await apiFetch("/orders/customer");
       const result = await response.json();
@@ -29,24 +31,63 @@ export default function CustomerOrdersClient() {
         throw new Error(result.message || "Could not load your orders");
       }
 
-      setOrders(Array.isArray(result.data) ? result.data : []);
+      const latestOrders: Order[] = Array.isArray(result.data)
+        ? result.data
+        : [];
+      setOrders(latestOrders);
+      return latestOrders;
     } catch (loadError) {
-      setError(
-        loadError instanceof Error
-          ? loadError.message
-          : "Could not load your orders"
-      );
+      if (showLoading) {
+        setError(
+          loadError instanceof Error
+            ? loadError.message
+            : "Could not load your orders"
+        );
+      }
+      return null;
     } finally {
-      setLoading(false);
+      if (showLoading) {
+        setLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      loadOrders();
-    }, 0);
+    const params = new URLSearchParams(window.location.search);
+    const checkoutSessionId =
+      params.get("payment") === "success" ? params.get("session_id") : null;
+    let attempts = 0;
+    let refreshTimer: ReturnType<typeof setTimeout>;
 
-    return () => clearTimeout(timer);
+    if (checkoutSessionId) {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+
+    const refreshOrders = async () => {
+      const latestOrders = await loadOrders(attempts === 0);
+
+      if (
+        !checkoutSessionId ||
+        latestOrders?.some(
+          (order) =>
+            order.stripeSessionId === checkoutSessionId &&
+            order.paymentStatus === "paid"
+        ) ||
+        attempts >= 8
+      ) {
+        return;
+      }
+
+      attempts += 1;
+      refreshTimer = setTimeout(refreshOrders, 1500);
+    };
+
+    const timer = setTimeout(refreshOrders, 0);
+
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(refreshTimer);
+    };
   }, [loadOrders]);
 
   const handleCancel = async (order: Order) => {
@@ -154,7 +195,7 @@ export default function CustomerOrdersClient() {
             <p className="text-red-600">{error}</p>
             <button
               type="button"
-              onClick={loadOrders}
+              onClick={() => loadOrders()}
               className="mt-4 rounded-xl bg-red-600 px-5 py-2 text-sm font-bold text-white"
             >
               Try Again
@@ -219,6 +260,7 @@ export default function CustomerOrdersClient() {
                 <div className="p-5">
                   <div className="grid gap-3 text-sm text-gray-600 sm:grid-cols-2">
                     <p>💰 Amount: ৳{order.itemPrice}</p>
+                    <p>💳 Payment: {order.paymentStatus || "unpaid"}</p>
                     <p>📅 Delivery: {formatDate(order.deliveryDate)}</p>
                     <p>📍 Address: {order.deliveryAddress}</p>
                     <p>🕒 Ordered: {formatDate(order.createdAt)}</p>
