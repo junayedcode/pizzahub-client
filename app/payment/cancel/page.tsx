@@ -11,23 +11,23 @@ export default function PaymentCancelPage() {
         </h1>
 
         <p className="mt-3 text-gray-500">
-          No payment was taken. Online payments are not enabled yet, so you can
-          safely return to your dashboard.
+          No payment was taken. You can return to the menu and try your order
+          again.
         </p>
 
         <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
           <Link
-            href="/dashboard/vendor"
+            href="/menu"
             className="rounded-xl bg-red-600 px-6 py-3 font-bold text-white hover:bg-red-700"
           >
-            Back to Dashboard
+            Back to Menu
           </Link>
 
           <Link
-            href="/"
+            href="/dashboard/orders"
             className="rounded-xl border border-gray-200 px-6 py-3 font-bold text-gray-700 hover:bg-gray-50"
           >
-            Back to Home
+            My Orders
           </Link>
         </div>
       </div>

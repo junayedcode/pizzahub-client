@@ -64,11 +64,17 @@ export type SubscriptionInfo = {
 
 export type Transaction = {
   _id: string;
+  orderId?: string;
+  itemName?: string;
+  customerName?: string;
   vendorId?: string;
   vendorName?: string;
   amount?: number;
+  currency?: string;
   status?: string;
+  paymentStatus?: string;
   plan?: string;
+  stripeSessionId?: string;
   createdAt?: string;
 };
 

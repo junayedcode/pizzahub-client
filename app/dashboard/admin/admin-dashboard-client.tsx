@@ -858,7 +858,7 @@ export default function AdminDashboardClient() {
                     Transactions
                   </h2>
                   <p className="mt-1 text-sm text-gray-500">
-                    Vendor subscription payments will appear here.
+                    Completed Stripe order payments will appear here.
                   </p>
                 </div>
 
@@ -869,8 +869,7 @@ export default function AdminDashboardClient() {
                       No transactions yet
                     </h3>
                     <p className="mx-auto mt-2 max-w-md text-sm text-gray-500">
-                      Payment integration is not enabled. This section is ready
-                      for future Stripe transactions.
+                      Completed Stripe order payments will appear here.
                     </p>
                   </div>
                 ) : (
@@ -882,7 +881,9 @@ export default function AdminDashboardClient() {
                       >
                         <div>
                           <p className="font-bold text-[#292524]">
-                            {transaction.vendorName || "Vendor payment"}
+                            {transaction.itemName ||
+                              transaction.vendorName ||
+                              "Order payment"}
                           </p>
                           <p className="mt-1 text-gray-500">
                             {formatDate(transaction.createdAt)}

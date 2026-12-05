@@ -7,20 +7,20 @@ export default function PaymentSuccessPage() {
         <p className="text-6xl">💳</p>
 
         <h1 className="mt-6 text-3xl font-extrabold text-[#292524]">
-          Payment Page
+          Payment Received
         </h1>
 
         <p className="mt-3 text-gray-500">
-          Online payments are not enabled in this version of PizzaHub. This
-          page is ready for a future Stripe success flow.
+          Your payment was submitted successfully. Your order is marked as paid
+          as soon as Stripe confirms it.
         </p>
 
         <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
           <Link
-            href="/dashboard/vendor"
+            href="/dashboard/orders"
             className="rounded-xl bg-red-600 px-6 py-3 font-bold text-white hover:bg-red-700"
           >
-            Back to Dashboard
+            View My Orders
           </Link>
 
           <Link
